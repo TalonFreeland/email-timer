@@ -25,7 +25,7 @@ jobs:
       - run: pip install pillow
       - run: mkdir _site && touch _site/.nojekyll && python make_timer.py _site/t.gif 1200
         env:
-          TIMER_TARGET: ${{ secrets.TIMER_TARGET }}
+          TIMER_TARGET: "2027-03-07T17:00:00Z"
           TIMER_LEAD: "45"
       - uses: actions/upload-pages-artifact@v3
         with:
