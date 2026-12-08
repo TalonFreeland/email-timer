@@ -9,6 +9,19 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 BG = (0, 26, 64); RULE = (37, 68, 114)
 W, H, GROUP, CELL, PITCH = 840, 176, 210, 80, 60
+# full-width email slice (2x of 660): navy band, card with border and green accent, label, then the digits block
+SW, SH, BAND, LINE, GREEN = 1320, 348, (0, 43, 92), (42, 78, 128), (100, 178, 70)
+CX0, CX1, CY1, DX, DY = 72, 1248, 280, 240, 84
+
+def slice_base():
+    im = Image.new("RGB", (SW, SH), BAND)
+    im.paste(LINE, (CX0, 0, CX1, CY1)); im.paste(BG, (CX0 + 2, 2, CX1 - 2, CY1 - 2)); im.paste(GREEN, (CX0, 0, CX0 + 10, CY1))
+    lab = Image.open(os.path.join(HERE, "label.png")).convert("RGB").crop((0, 0, 840, 40))
+    im.paste(lab, (DX, 36))
+    return im
+
+def full(sb, f):
+    im = sb.copy(); im.paste(f, (DX, DY)); return im
 
 def load():
     s = Image.open(os.path.join(HERE, "sprites.png")).convert("RGB")
@@ -39,9 +52,9 @@ def main():
     out = sys.argv[1]; dur = int(sys.argv[2]) if len(sys.argv) > 2 else 1800
     target = datetime.fromisoformat(os.environ["TIMER_TARGET"].replace("Z", "+00:00"))
     start = int(target.timestamp()) - int(time.time()) - int(os.environ.get("TIMER_LEAD", "0"))
-    digits, labels = load(); b = base(labels)
-    pal = frame(b, digits, 86400 * 88 + 3600 * 23 + 45 * 60 + 67 % 60).quantize(colors=32, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    frames = [frame(b, digits, start - i).quantize(palette=pal, dither=Image.Dither.NONE) for i in range(dur if start > 0 else 1)]
+    digits, labels = load(); b = base(labels); sb = slice_base()
+    pal = full(sb, frame(b, digits, 86400 * 88 + 3600 * 23 + 45 * 60 + 67 % 60)).quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    frames = [full(sb, frame(b, digits, start - i)).quantize(palette=pal, dither=Image.Dither.NONE) for i in range(dur if start > 0 else 1)]
     frames[0].save(out, save_all=True, append_images=frames[1:], duration=1000, loop=0, optimize=False, disposal=1)
     print(out, len(frames), "frames", os.path.getsize(out), "bytes, starts at", start, "s left")
 
