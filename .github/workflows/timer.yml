@@ -9,6 +9,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -31,3 +32,9 @@ jobs:
         with:
           path: _site
       - uses: actions/deploy-pages@v4
+      # GitHub's cron is unreliable (one run in 19 hours on 12/8), so each run starts the next one itself. Cron stays as a restart.
+      - if: always()
+        run: sleep 270 && gh workflow run timer.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
